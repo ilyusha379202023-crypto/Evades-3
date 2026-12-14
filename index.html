@@ -9980,6 +9980,151 @@ html, body{
   .download-button .dl-hint svg, .dl-hint svg{ animation: none; }
 }
 </style>
+<style id="ev-dl-attention">
+/* ===== Кнопка «Скачать»: яркая подсказка (затемнение + плашка + кольца) и анимация нажатия ===== */
+
+/* --- анимация нажатия: кнопка вдавливается (translate не конфликтует с transform:none !important) --- */
+.button-container .download-button{
+  translate: 0 0;
+  transition: filter .3s ease, box-shadow .45s ease, color .3s ease, translate .22s cubic-bezier(.2,.9,.3,1.5);
+}
+.button-container .download-button:active{
+  translate: 0 10px;
+  filter: brightness(.92) contrast(1.05);
+  transition: filter .06s ease-out, box-shadow .06s ease-out, translate .06s ease-out;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.55),
+    0 2px 0 #3e4043,
+    0 3px 0 1px rgba(0,0,0,0.5),
+    0 10px 18px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.6),
+    inset 0 0 0 1px rgba(255,255,255,0.18),
+    inset 0 -6px 14px rgba(0,0,0,0.4);
+}
+.button-container.dl-armed .download-button:active{
+  translate: 0 10px;
+  filter: brightness(.9) saturate(1.1);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.55),
+    0 2px 0 #0b6a33,
+    0 3px 0 1px rgba(0,0,0,0.5),
+    0 10px 18px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.7),
+    inset 0 0 0 1px rgba(255,255,255,0.2),
+    inset 0 -6px 14px rgba(0,70,28,0.45),
+    0 0 26px rgba(61,255,130,0.7);
+}
+/* отпускание: пружинистый отскок */
+.download-wrap.dl-pop .download-button{ animation: dlBounce .55s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes dlBounce{
+  0%   { translate: 0 10px; scale: .975; }
+  38%  { translate: 0 -7px; scale: 1.035; }
+  62%  { translate: 0 2px;  scale: .996; }
+  100% { translate: 0 0;    scale: 1; }
+}
+/* волна от места нажатия внутри кнопки */
+.download-button .dl-ripple{
+  position: absolute; z-index: 3; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(255,255,255,.45) 38%, rgba(255,255,255,0) 70%);
+  transform: scale(0); opacity: 1;
+  animation: dlRipple .75s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes dlRipple{ to{ transform: scale(1); opacity: 0; } }
+/* ударная волна вокруг кнопки */
+.download-wrap .dl-shock{
+  position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+  border: 4px solid rgba(110,255,160,.95);
+  box-shadow: 0 0 28px rgba(61,255,130,.8), inset 0 0 20px rgba(61,255,130,.5);
+  animation: dlShock .8s cubic-bezier(.15,.7,.3,1) forwards;
+}
+@keyframes dlShock{
+  0%   { transform: scale(1);        opacity: .95; }
+  100% { transform: scale(1.22,1.75); opacity: 0; }
+}
+
+/* --- пока подсказка видна: пульсирующие кольца и «дыхание» кнопки --- */
+.button-container.dl-attn .download-wrap::before,
+.button-container.dl-attn .download-wrap::after{
+  content: ""; position: absolute; inset: -6px; border-radius: 999px; pointer-events: none;
+  border: 3px solid rgba(255,214,102,.95);
+  box-shadow: 0 0 26px rgba(255,200,70,.75), inset 0 0 18px rgba(255,200,70,.35);
+  animation: dlRing 1.9s cubic-bezier(.2,.6,.3,1) infinite;
+}
+.button-container.dl-attn .download-wrap::after{ animation-delay: .95s; }
+@keyframes dlRing{
+  0%   { transform: scale(1);         opacity: .95; }
+  100% { transform: scale(1.28,1.75); opacity: 0; }
+}
+.button-container.dl-attn:not(.dl-armed) .download-button{ animation: dlBreath 1.5s ease-in-out infinite; }
+@keyframes dlBreath{ 0%,100%{ scale: 1; } 50%{ scale: 1.045; } }
+
+/* --- затемнение + плашка --- */
+.dl-spot{
+  position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transition: opacity .5s ease, visibility 0s linear .5s;
+}
+.dl-spot.on{ opacity: 1; visibility: visible; transition: opacity .6s ease, visibility 0s; }
+.dl-spot-dim{
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse var(--rx,300px) var(--ry,120px) at var(--sx,50vw) var(--sy,50vh),
+    rgba(4,7,16,0) 0, rgba(4,7,16,0) 62%, rgba(4,7,16,.84) 100%);
+  -webkit-mask-image: radial-gradient(ellipse var(--rx,300px) var(--ry,120px) at var(--sx,50vw) var(--sy,50vh), transparent 0, transparent 62%, #000 100%);
+          mask-image: radial-gradient(ellipse var(--rx,300px) var(--ry,120px) at var(--sx,50vw) var(--sy,50vh), transparent 0, transparent 62%, #000 100%);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.dl-spot-card{
+  position: fixed; left: 0; top: 0; display: flex; align-items: center; gap: 16px;
+  padding: 16px 28px 16px 18px; border-radius: 24px; max-width: calc(100vw - 24px);
+  font-family: 'Exo 2', system-ui, sans-serif; color: #fff;
+  background: linear-gradient(180deg, #223466, #0f1933);
+  border: 2px solid #ffd66b;
+  box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 44px rgba(255,190,70,.5), inset 0 1px 0 rgba(255,255,255,.22);
+  animation: dlCardBob 1.3s ease-in-out infinite;
+}
+.dl-spot-card.up{ --bob: 9px; }
+.dl-spot-card.down{ --bob: -9px; }
+@keyframes dlCardBob{ 0%,100%{ translate: 0 0; } 50%{ translate: 0 var(--bob,8px); } }
+.dl-spot-ic{
+  flex: 0 0 auto; width: 54px; height: 54px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: #1b0a05;
+  background: linear-gradient(180deg, #ffe9b8, #ffc15a);
+  box-shadow: 0 6px 18px rgba(255,170,70,.5), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.dl-spot-ic svg{ width: 30px; height: 30px; animation: dlCursor 1.1s ease-in-out infinite; }
+.dl-spot-card.up   .dl-spot-ic svg{ --cx: 4px;  --cy: 5px;  }
+.dl-spot-card.down .dl-spot-ic svg{ --cx: 4px;  --cy: -5px; }
+@keyframes dlCursor{ 0%,100%{ translate: 0 0; } 45%{ translate: var(--cx,4px) var(--cy,5px); scale: .88; } }
+.dl-spot-txt{ display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dl-spot-txt b{
+  font: 800 24px/1.15 'Exo 2', system-ui, sans-serif; letter-spacing: .5px;
+  background: linear-gradient(180deg, #fff3c4, #ffd66b 60%, #ffb43a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(90,50,0,.6));
+}
+.dl-spot-txt span{ font: 600 16px/1.3 'Rajdhani','Exo 2',system-ui,sans-serif; letter-spacing: .6px; color: rgba(255,255,255,.82); }
+.dl-spot-tail{
+  position: absolute; width: 22px; height: 22px; left: var(--tx,50%);
+  border: 0 solid #ffd66b; transform: translateX(-50%) rotate(45deg);
+}
+.dl-spot-card.up .dl-spot-tail{ bottom: -13px; background: #0f1933; border-width: 0 2px 2px 0; }
+.dl-spot-card.down .dl-spot-tail{ top: -13px; background: #223466; border-width: 2px 0 0 2px; }
+@media (max-width: 560px){
+  .dl-spot-card{ padding: 12px 18px 12px 12px; gap: 12px; border-radius: 20px; }
+  .dl-spot-ic{ width: 44px; height: 44px; }
+  .dl-spot-ic svg{ width: 24px; height: 24px; }
+  .dl-spot-txt b{ font-size: 19px; }
+  .dl-spot-txt span{ font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .dl-spot-card, .dl-spot-ic svg,
+  .button-container.dl-attn .download-wrap::before,
+  .button-container.dl-attn .download-wrap::after,
+  .button-container.dl-attn:not(.dl-armed) .download-button,
+  .download-wrap.dl-pop .download-button{ animation: none; }
+  .download-wrap .dl-shock, .download-button .dl-ripple{ display: none; }
+}
+</style>
 <style id="ev-rtl">
 .preview{direction:ltr}
 
@@ -32723,7 +32868,12 @@ async function _e3LoadParticipants() {
     update();
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-  btn.addEventListener('click', function(e){ e.preventDefault(); openModal(); });
+  var openTimer = 0;
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    if (openTimer) return;
+    openTimer = setTimeout(function(){ openTimer = 0; openModal(); }, 300);   /* даём доиграть анимации нажатия */
+  });
   modal.addEventListener('click', function(e){ if (e.target.closest('[data-dl-close]')) closeModal(); });
   okBtn.addEventListener('click', function(){ setTimeout(closeModal, 250); });
   document.addEventListener('keydown', function(e){
@@ -32736,6 +32886,141 @@ async function _e3LoadParticipants() {
       if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
     }
+  });
+})();
+</script>
+<script>
+/* Подсказка у кнопки «Скачать»: затемнение вокруг, плашка и кольца; плюс анимация нажатия */
+(function(){
+  'use strict';
+  var btn  = document.getElementById('dlBtn');
+  var cont = btn && btn.closest('.button-container');
+  var wrap = btn && btn.closest('.download-wrap');
+  if (!btn || !cont || !wrap) return;
+
+  var TXT = {
+    ru: { ht:'Наведи курсор сюда!',  hs:'Кнопка «Скачать» оживёт', tt:'Нажми на кнопку!', ts:'Чтобы скачать альфа-версию' },
+    en: { ht:'Hover over this button!', hs:'The Download button will come alive', tt:'Tap the button!', ts:'to get the alpha version' },
+    uk: { ht:'Наведи курсор сюди!',  hs:'Кнопка «Завантажити» оживе', tt:'Натисни на кнопку!', ts:'Щоб завантажити альфа-версію' }
+  };
+  var touch = false;
+  try{ touch = window.matchMedia('(hover: none)').matches; }catch(_){}
+
+  /* DOM */
+  var spot = document.createElement('div');
+  spot.className = 'dl-spot'; spot.id = 'dlSpot'; spot.setAttribute('aria-hidden','true');
+  spot.innerHTML =
+    '<div class="dl-spot-dim"></div>' +
+    '<div class="dl-spot-card up">' +
+      '<div class="dl-spot-ic"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"></path></svg></div>' +
+      '<div class="dl-spot-txt"><b></b><span></span></div>' +
+      '<i class="dl-spot-tail"></i>' +
+    '</div>';
+  document.body.appendChild(spot);
+  var card = spot.querySelector('.dl-spot-card');
+  var tail = spot.querySelector('.dl-spot-tail');
+  var tEl  = spot.querySelector('b');
+  var sEl  = spot.querySelector('span');
+
+  function lang(){
+    var l = 'ru';
+    try{ l = (window.__e3DetectLang && window.__e3DetectLang()) || document.documentElement.lang || 'ru'; }catch(_){}
+    l = String(l).toLowerCase().split('-')[0];
+    return TXT[l] ? l : 'en';
+  }
+  function setText(){
+    var d = TXT[lang()];
+    tEl.textContent = touch ? d.tt : d.ht;
+    sEl.textContent = touch ? d.ts : d.hs;
+  }
+  setText();
+  document.addEventListener('e3LangChanged', function(){ setText(); if (shown) place(); });
+
+  /* позиция: дырка в затемнении по размеру кнопки + плашка сверху или снизу */
+  function place(){
+    var r = btn.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var cx = r.left + r.width/2, cy = r.top + r.height/2;
+    var a = r.width * 0.675, b = r.height * 0.85;      /* полуоси «дырки» */
+    spot.style.setProperty('--sx', cx + 'px');
+    spot.style.setProperty('--sy', cy + 'px');
+    spot.style.setProperty('--rx', (a/0.62) + 'px');
+    spot.style.setProperty('--ry', (b/0.62) + 'px');
+
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var above = (r.top - ch - 40) > 8;
+    if (!above && (r.bottom + 40 + ch) > vh) above = (r.top > vh - r.bottom);
+    var left = Math.max(12, Math.min(cx - cw/2, vw - cw - 12));
+    var top  = above ? (r.top - ch - 30) : (r.bottom + 40);
+    card.className = 'dl-spot-card ' + (above ? 'up' : 'down');
+    card.style.left = left + 'px';
+    card.style.top  = Math.max(8, top) + 'px';
+    var tx = Math.max(30, Math.min(cx - left, cw - 30));
+    tail.style.setProperty('--tx', tx + 'px');
+  }
+
+  /* показ / скрытие */
+  var ready = false, engaged = false, shown = false, raf = 0;
+  function want(){
+    return ready && !engaged && (window.pageYOffset || document.documentElement.scrollTop || 0) < 100;
+  }
+  function sync(){
+    var w = want();
+    if (w){
+      place();
+      if (!shown){ shown = true; spot.classList.add('on'); cont.classList.add('dl-attn'); }
+    } else if (shown){
+      shown = false; spot.classList.remove('on'); cont.classList.remove('dl-attn');
+    }
+  }
+  function queue(){ if (raf) return; raf = requestAnimationFrame(function(){ raf = 0; sync(); }); }
+  function engage(){ if (engaged) return; engaged = true; sync(); }
+
+  window.addEventListener('scroll', queue, {passive:true});
+  window.addEventListener('resize', queue);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+
+  /* пользователь отреагировал на подсказку — убираем навсегда (до перезагрузки) */
+  btn.addEventListener('pointerenter', function(e){ if (e.pointerType !== 'touch') engage(); });
+  btn.addEventListener('focus', engage);
+  document.addEventListener('pointerdown', engage, true);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') engage(); });
+
+  /* ждём, пока загрузится интерфейс, и ещё секунду-две — чтобы подсказку точно заметили */
+  var tries = 0;
+  var poll = setInterval(function(){
+    tries++;
+    if (document.body.classList.contains('ui-ready') || tries > 100){
+      clearInterval(poll);
+      setTimeout(function(){ ready = true; sync(); }, 1400);
+    }
+  }, 200);
+
+  /* ===== анимация нажатия ===== */
+  btn.addEventListener('click', function(e){
+    /* волна от точки нажатия */
+    var r = btn.getBoundingClientRect();
+    var x = (e.detail === 0 || (!e.clientX && !e.clientY)) ? r.width/2 : e.clientX - r.left;
+    var y = (e.detail === 0 || (!e.clientX && !e.clientY)) ? r.height/2 : e.clientY - r.top;
+    var d = Math.max(r.width, r.height) * 2;
+    var rp = document.createElement('span');
+    rp.className = 'dl-ripple';
+    rp.style.width = rp.style.height = d + 'px';
+    rp.style.left = (x - d/2) + 'px';
+    rp.style.top  = (y - d/2) + 'px';
+    rp.addEventListener('animationend', function(){ if (rp.parentNode) rp.parentNode.removeChild(rp); });
+    btn.appendChild(rp);
+
+    /* ударная волна вокруг кнопки */
+    var sh = document.createElement('span');
+    sh.className = 'dl-shock'; sh.setAttribute('aria-hidden','true');
+    sh.addEventListener('animationend', function(){ if (sh.parentNode) sh.parentNode.removeChild(sh); });
+    wrap.appendChild(sh);
+
+    /* отскок кнопки */
+    wrap.classList.remove('dl-pop'); void wrap.offsetWidth; wrap.classList.add('dl-pop');
+    setTimeout(function(){ wrap.classList.remove('dl-pop'); }, 650);
   });
 })();
 </script>
